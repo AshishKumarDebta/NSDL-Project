@@ -1,154 +1,418 @@
 import React, { useState } from 'react';
-import { Search, Filter, ShieldCheck, UserPlus, UserX, Settings, LogIn, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, Download, ChevronDown, Calendar, ArrowRight } from 'lucide-react';
 
-const ACTION_ICONS = {
-  LOGIN:    { icon: LogIn,       bg: '#EFF6FF', color: '#2563EB' },
-  LOGOUT:   { icon: LogOut,      bg: '#F9FAFB', color: '#6B7280' },
-  APPROVE:  { icon: ShieldCheck, bg: '#F0FDF4', color: '#16A34A' },
-  REJECT:   { icon: UserX,       bg: '#FEF2F2', color: '#DC2626' },
-  CREATE:   { icon: UserPlus,    bg: '#F5F3FF', color: '#7C3AED' },
-  UPDATE:   { icon: Settings,    bg: '#FFFBEB', color: '#D97706' },
-};
-
-const MOCK_LOGS = [
-  { id: 1, action: 'APPROVE', user: 'ops_maker',          target: 'Krishna Das (SP028)',    module: 'User Request',    timestamp: '20/04/2026 14:12:05', ip: '192.168.1.10' },
-  { id: 2, action: 'LOGIN',   user: 'gourab_ops_checker', target: '—',                      module: 'Auth',            timestamp: '20/04/2026 13:58:41', ip: '192.168.1.22' },
-  { id: 3, action: 'REJECT',  user: 'ops_maker',          target: 'Aarav Patel (SP029)',    module: 'User Request',    timestamp: '20/04/2026 13:45:10', ip: '192.168.1.10' },
-  { id: 4, action: 'CREATE',  user: 'OPSMISU',            target: 'Adeline Ballard',         module: 'User Management', timestamp: '20/04/2026 13:30:00', ip: '10.0.0.5'     },
-  { id: 5, action: 'UPDATE',  user: 'gourab_ops_checker', target: 'SP028 — role changed',   module: 'User Management', timestamp: '20/04/2026 13:22:18', ip: '192.168.1.22' },
-  { id: 6, action: 'LOGIN',   user: 'ops_maker',          target: '—',                      module: 'Auth',            timestamp: '20/04/2026 13:00:00', ip: '192.168.1.10' },
-  { id: 7, action: 'LOGOUT',  user: 'OPSMISU',            target: '—',                      module: 'Auth',            timestamp: '20/04/2026 12:45:31', ip: '10.0.0.5'     },
-  { id: 8, action: 'APPROVE', user: 'gourab_ops_checker', target: 'Adeline Ballard',         module: 'User Request',    timestamp: '20/04/2026 12:31:00', ip: '192.168.1.22' },
-];
+const MOCK_AUDIT = Array.from({ length: 8 }, (_, i) => ({
+  id: i + 1,
+  sNo: i + 1,
+  fieldName: 'john_doe',
+  username: 'john_doe',
+  userId: 'EMP92198',
+  adminName: ['Carson Darrin', 'Ashy Handgun', 'Larry Doe', 'Carson Darrin', 'Sara Soudan', 'Joseph William', 'Penjani Inyene', 'Omar Darobe'][i],
+  adminId: 'EMP92198',
+  createdDate: '16.07.2025',
+  updatedDate: '15.08.2025'
+}));
 
 const AuditTrail = () => {
-  const [search, setSearch] = useState('');
-  const [actionFilter, setActionFilter] = useState('All');
-
-  const actionTypes = ['All', ...Object.keys(ACTION_ICONS)];
-
-  const filtered = MOCK_LOGS.filter((log) => {
-    const matchAction = actionFilter === 'All' || log.action === actionFilter;
-    const q = search.toLowerCase();
-    const matchSearch =
-      !q ||
-      log.user.toLowerCase().includes(q) ||
-      log.target.toLowerCase().includes(q) ||
-      log.module.toLowerCase().includes(q);
-    return matchAction && matchSearch;
-  });
+  const navigate = useNavigate();
+  const [pageSize, setPageSize] = useState(10);
+  const [goToPage, setGoToPage] = useState('9');
 
   return (
-    <div>
-      {/* Breadcrumb */}
-      <div className="breadcrumb">
-        <span className="active">Audit Trail</span>
+    <div style={containerStyle}>
+      {/* Breadcrumbs */}
+      <div style={breadcrumbStyle}>
+        Bank User Management / <span style={{ color: '#333', fontWeight: '500' }}>Audit Trail</span>
       </div>
 
-      <div className="page-title">Audit Trail</div>
+      {/* Title */}
+      <h2 style={pageTitleStyle}>
+        <ArrowLeft 
+          style={{ cursor: 'pointer', marginRight: '12px' }} 
+          onClick={() => navigate('/dashboard')} 
+          size={20}
+        />
+        Audit Trail
+      </h2>
 
-      {/* Controls */}
-      <div className="table-controls">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
-          {/* Action filter pills */}
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {actionTypes.map((type) => (
-              <button
-                key={type}
-                onClick={() => setActionFilter(type)}
-                style={{
-                  padding: '7px 14px', borderRadius: '6px',
-                  fontSize: '12px', fontWeight: '600',
-                  border: actionFilter === type ? '1.5px solid #D32F2F' : '1.5px solid #E5E7EB',
-                  background: actionFilter === type ? '#FFF0ED' : 'white',
-                  color: actionFilter === type ? '#D32F2F' : '#6B7280',
-                  cursor: 'pointer', transition: 'all 0.15s',
-                }}
-              >
-                {type}
-              </button>
-            ))}
+      {/* Filter Section */}
+      <div style={filterSectionStyle}>
+        <div style={filterRowStyle}>
+          <div style={searchWrapperStyle}>
+            <Search size={18} style={searchIconStyle} />
+            <input type="text" placeholder="Search here" style={searchInputStyle} />
           </div>
 
-          {/* Search */}
-          <div className="search-box">
-            <Search />
-            <input
-              type="text"
-              placeholder="Search by user, target, module…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+          <div style={dateRangeWrapperStyle}>
+            <input type="text" placeholder="Start date" style={dateInputStyle} />
+            <ArrowRight size={14} color="#999" />
+            <input type="text" placeholder="End date" style={dateInputStyle} />
+            <Calendar size={18} color="#999" style={{ marginLeft: '8px' }} />
           </div>
+
+          <div style={dropdownWrapperStyle}>
+            <input type="text" placeholder="User Name" style={dropdownStyle} />
+          </div>
+
+          <button style={downloadBtnStyle}>
+            <Download size={16} />
+            Download Excel
+          </button>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="data-table-container">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Action</th>
-              <th>Performed By</th>
-              <th>Target / Detail</th>
-              <th>Module</th>
-              <th>IP Address</th>
-              <th>Timestamp</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: 'center', padding: '48px', color: '#9CA3AF' }}>
-                  No audit logs found.
-                </td>
+      {/* Table Section */}
+      <div style={tableCardStyle}>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={tableStyle}>
+            <thead>
+              <tr style={theadTrStyle}>
+                <th style={thStyle}>S. No.</th>
+                <th style={thStyle}>Field Name <ChevronDown size={12} style={sortIconStyle} /></th>
+                <th style={thStyle}>Username <ChevronDown size={12} style={sortIconStyle} /></th>
+                <th style={thStyle}>User ID <ChevronDown size={12} style={sortIconStyle} /></th>
+                <th style={thStyle}>Admin Name <ChevronDown size={12} style={sortIconStyle} /></th>
+                <th style={thStyle}>Admin ID <ChevronDown size={12} style={sortIconStyle} /></th>
+                <th style={thStyle}>Created Date <ChevronDown size={12} style={sortIconStyle} /></th>
+                <th style={thStyle}>Updated Date <ChevronDown size={12} style={sortIconStyle} /></th>
               </tr>
-            ) : (
-              filtered.map((log, idx) => {
-                const meta = ACTION_ICONS[log.action] || ACTION_ICONS.UPDATE;
-                const IconComp = meta.icon;
-                return (
-                  <tr key={log.id}>
-                    <td style={{ color: '#9CA3AF', fontWeight: 500 }}>{idx + 1}</td>
-                    <td>
-                      <span style={{
-                        display: 'inline-flex', alignItems: 'center', gap: '7px',
-                        padding: '5px 12px', borderRadius: '5px',
-                        fontSize: '12px', fontWeight: 700,
-                        background: meta.bg, color: meta.color,
-                      }}>
-                        <IconComp size={13} />
-                        {log.action}
-                      </span>
-                    </td>
-                    <td style={{ fontWeight: 600 }}>{log.user}</td>
-                    <td style={{ color: '#6B7280' }}>{log.target}</td>
-                    <td>
-                      <span style={{
-                        padding: '4px 10px', borderRadius: '4px',
-                        fontSize: '12px', fontWeight: 600,
-                        background: '#F3F4F6', color: '#374151',
-                      }}>{log.module}</span>
-                    </td>
-                    <td style={{ fontFamily: 'monospace', fontSize: '13px', color: '#6B7280' }}>{log.ip}</td>
-                    <td style={{ color: '#6B7280', fontSize: '13px' }}>{log.timestamp}</td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {MOCK_AUDIT.map((row) => (
+                <tr key={row.id} style={trStyle}>
+                  <td style={tdStyle}>{row.sNo}</td>
+                  <td style={tdStyle}>{row.fieldName}</td>
+                  <td style={tdStyle}>{row.username}</td>
+                  <td style={tdStyle}>{row.userId}</td>
+                  <td style={tdStyle}>
+                    <div style={nameCellStyle}>
+                      <div style={avatarStyle}>
+                        <img 
+                          src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${row.adminName}`} 
+                          alt="" 
+                          style={{width: '100%', height: '100%'}} 
+                        />
+                      </div>
+                      {row.adminName}
+                    </div>
+                  </td>
+                  <td style={tdStyle}>{row.adminId}</td>
+                  <td style={tdStyle}>{row.createdDate}</td>
+                  <td style={tdStyle}>{row.updatedDate}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-        {/* Footer */}
-        <div className="pagination-container">
-          <span style={{ fontSize: '13px', color: '#6B7280' }}>
-            Showing <strong>{filtered.length}</strong> of <strong>{MOCK_LOGS.length}</strong> records
-          </span>
+        {/* Pagination */}
+        <div style={paginationWrapperStyle}>
+          <div style={paginationLeftStyle}>
+            <span style={paginationLabelStyle}>Row per page</span>
+            <div style={selectWrapperStyle}>
+              <select 
+                value={pageSize} 
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                style={selectStyle}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+              <ChevronDown size={14} style={selectIconStyle} />
+            </div>
+            <span style={paginationLabelStyle}>Go to</span>
+            <input 
+              type="text" 
+              value={goToPage} 
+              onChange={(e) => setGoToPage(e.target.value)}
+              style={goToInputStyle}
+            />
+          </div>
+          
+          <div style={paginationRightStyle}>
+            <button style={pageBtnStyle}>&#8249;</button>
+            <button style={pageBtnStyle}>1</button>
+            <span style={ellipsisStyle}>...</span>
+            <button style={pageBtnStyle}>4</button>
+            <button style={pageBtnStyle}>5</button>
+            <button style={{...pageBtnStyle, ...pageBtnActiveStyle}}>6</button>
+            <button style={pageBtnStyle}>7</button>
+            <button style={pageBtnStyle}>8</button>
+            <span style={ellipsisStyle}>...</span>
+            <button style={pageBtnStyle}>50</button>
+            <button style={pageBtnStyle}>&#8250;</button>
+          </div>
         </div>
       </div>
     </div>
   );
 };
+
+// ─── STYLES (Reused for consistency) ────────────────────────────────────────
+
+const containerStyle = {
+  padding: '10px 0',
+  fontFamily: "'Inter', sans-serif",
+};
+
+const breadcrumbStyle = {
+  fontSize: '13px',
+  color: '#999',
+  marginBottom: '20px',
+};
+
+const pageTitleStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  fontSize: '24px',
+  fontWeight: '700',
+  color: '#333',
+  marginBottom: '24px',
+};
+
+const filterSectionStyle = {
+  marginBottom: '30px',
+};
+
+const filterRowStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '16px',
+  flexWrap: 'wrap',
+};
+
+const searchWrapperStyle = {
+  position: 'relative',
+  width: '240px',
+};
+
+const searchIconStyle = {
+  position: 'absolute',
+  left: '12px',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  color: '#999',
+};
+
+const searchInputStyle = {
+  width: '100%',
+  padding: '10px 12px 10px 40px',
+  border: '1px solid #E2E8F0',
+  borderRadius: '6px',
+  fontSize: '14px',
+  outline: 'none',
+};
+
+const dateRangeWrapperStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '10px 12px',
+  border: '1px solid #E2E8F0',
+  borderRadius: '6px',
+  backgroundColor: '#fff',
+  width: '340px',
+};
+
+const dateInputStyle = {
+  border: 'none',
+  outline: 'none',
+  fontSize: '14px',
+  width: '100px',
+  color: '#333',
+};
+
+const dropdownWrapperStyle = {
+  width: '200px',
+};
+
+const dropdownStyle = {
+  width: '100%',
+  padding: '10px 12px',
+  border: '1px solid #E2E8F0',
+  borderRadius: '6px',
+  fontSize: '14px',
+  backgroundColor: '#fff',
+  outline: 'none',
+  color: '#333',
+};
+
+const downloadBtnStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '10px 20px',
+  backgroundColor: '#8B0000',
+  color: '#fff',
+  border: 'none',
+  borderRadius: '6px',
+  fontSize: '14px',
+  fontWeight: '600',
+  cursor: 'pointer',
+  marginLeft: 'auto',
+};
+
+const tableCardStyle = {
+  backgroundColor: '#fff',
+  borderRadius: '12px',
+  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+  overflow: 'hidden',
+  border: '1px solid #F0F0F0',
+};
+
+const tableStyle = {
+  width: '100%',
+  borderCollapse: 'collapse',
+  minWidth: '1200px',
+};
+
+const theadTrStyle = {
+  backgroundColor: '#F9FAFB',
+};
+
+const thStyle = {
+  padding: '16px 24px',
+  textAlign: 'left',
+  fontSize: '13px',
+  fontWeight: '600',
+  color: '#4A5568',
+  borderBottom: '1px solid #EDF2F7',
+  whiteSpace: 'nowrap',
+};
+
+const sortIconStyle = {
+  marginLeft: '4px',
+  color: '#CBD5E0',
+  verticalAlign: 'middle',
+};
+
+const trStyle = {
+  borderBottom: '1px solid #F7FAFC',
+};
+
+const tdStyle = {
+  padding: '20px 24px',
+  fontSize: '14px',
+  color: '#4A5568',
+};
+
+const nameCellStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '12px',
+  fontWeight: '500',
+};
+
+const avatarStyle = {
+  width: '32px',
+  height: '32px',
+  borderRadius: '50%',
+  backgroundColor: '#E2E8F0',
+  overflow: 'hidden',
+};
+
+const paginationWrapperStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  padding: '20px 32px',
+  backgroundColor: '#fff',
+};
+
+const paginationLeftStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '12px',
+};
+
+const paginationLabelStyle = {
+  fontSize: '13px',
+  color: '#718096',
+};
+
+const selectWrapperStyle = {
+  position: 'relative',
+};
+
+const selectStyle = {
+  padding: '6px 30px 6px 12px',
+  fontSize: '13px',
+  border: '1px solid #E2E8F0',
+  borderRadius: '4px',
+  appearance: 'none',
+  backgroundColor: '#fff',
+  outline: 'none',
+  fontWeight: '500',
+};
+
+const selectIconStyle = {
+  position: 'absolute',
+  right: '8px',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  color: '#718096',
+  pointerEvents: 'none',
+};
+
+const goToInputStyle = {
+  width: '50px',
+  padding: '6px',
+  textAlign: 'center',
+  border: '1px solid #E2E8F0',
+  borderRadius: '4px',
+  fontSize: '13px',
+  outline: 'none',
+  fontWeight: '500',
+};
+
+const paginationRightStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '4px',
+};
+
+const pageBtnStyle = {
+  minWidth: '32px',
+  height: '32px',
+  padding: '0 8px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: '4px',
+  fontSize: '13px',
+  color: '#718096',
+  fontWeight: '500',
+  border: '1px solid transparent',
+};
+
+const pageBtnActiveStyle = {
+  border: '1px solid #8B0000',
+  color: '#8B0000',
+  backgroundColor: '#fff',
+};
+
+const ellipsisStyle = {
+  padding: '0 4px',
+  color: '#CBD5E0',
+};
+
+const ArrowLeft = ({ size = 24, color = 'currentColor', ...props }) => (
+  <svg 
+    {...props}
+    xmlns="http://www.w3.org/2000/svg" 
+    width={size} 
+    height={size} 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke={color} 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round"
+  >
+    <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+  </svg>
+);
 
 export default AuditTrail;

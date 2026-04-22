@@ -132,4 +132,19 @@ export const rejectUser = async (userId, username, role = 'CBC') => {
   }
 };
 
+/**
+ * Forgot Password - Send OTP
+ */
+export const sendForgotPasswordOtp = async (username) => {
+  return await realApi.sendForgotPasswordOtp(username);
+};
+
+/**
+ * Verify OTP and Send Temp Password
+ */
+export const verifyOtpSendTempPassword = async (username, otp) => {
+  return await realApi.verifyOtpSendTempPassword(username, otp);
+};
+
+
 

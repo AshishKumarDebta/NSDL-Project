@@ -51,34 +51,32 @@ const Layout = () => {
           
           <div className="nav-section-title">Widgets</div>
           
-          <div>
-            <div 
-              className={`nav-item ${location.pathname.includes('/users') ? 'active' : ''}`}
-              onClick={() => setUserMenuOpen(!userMenuOpen)}
-            >
-              {/* Group icon similar to the one in figma */}
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '12px'}}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-              User Management
-              <ChevronDown style={{ marginLeft: 'auto', width: '16px', height: '16px', transform: userMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-            </div>
-            
-            {userMenuOpen && (
-              <div className="nav-submenu">
-                <Link
-                  to="/users/requests"
-                  className={`nav-subitem ${location.pathname.includes('/users/requests') ? 'active' : ''}`}
-                >
-                  User Request
-                </Link>
-                <Link
-                  to="/users/list"
-                  className={`nav-subitem ${location.pathname === '/users/list' ? 'active' : ''}`}
-                >
-                  User List Report
-                </Link>
-              </div>
-            )}
+          <div 
+            className={`nav-item ${location.pathname.includes('/users') ? 'active' : ''}`}
+            onClick={() => setUserMenuOpen(!userMenuOpen)}
+          >
+            {/* Group icon similar to the one in figma */}
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '12px'}}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            Bank User Management
+            <ChevronDown style={{ marginLeft: 'auto', width: '16px', height: '16px', transform: userMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
           </div>
+          
+          {userMenuOpen && (
+            <div className="nav-submenu">
+              <Link
+                to="/users/requests"
+                className={`nav-subitem ${location.pathname.includes('/users/requests') ? 'active' : ''}`}
+              >
+                User Request
+              </Link>
+              <Link
+                to="/users/list"
+                className={`nav-subitem ${location.pathname === '/users/list' ? 'active' : ''}`}
+              >
+                User List Report
+              </Link>
+            </div>
+          )}
 
           <Link
             to="/audit"
@@ -87,7 +85,25 @@ const Layout = () => {
             <FileText />
             Audit Trail
           </Link>
+
+          <Link
+            to="/reports"
+            className={`nav-item ${location.pathname.includes('/reports') ? 'active' : ''}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '12px'}}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            Reports
+            <ChevronDown style={{ marginLeft: 'auto', width: '16px', height: '16px' }} />
+          </Link>
+
+          <Link
+            to="/wallet"
+            className={`nav-item ${location.pathname === '/wallet' ? 'active' : ''}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '12px'}}><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
+            Wallet Adjustment
+          </Link>
         </nav>
+
 
       </aside>
 

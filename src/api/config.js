@@ -21,8 +21,12 @@ export const ENDPOINTS = {
   // Auth
   LOGIN: `${API_CONFIG.AUTH_BASE_URL}/user-authorization/user/login`,
   LOGOUT: `${API_CONFIG.AUTH_BASE_URL}/user-authorization/logout`,
+  FORGOT_PASSWORD_OTP: (username) => `${API_CONFIG.AUTH_BASE_URL}/user-authorization/user/forgot-password/send-otp?userName=${username}`,
+  VERIFY_OTP_TEMP_PASSWORD: `${API_CONFIG.AUTH_BASE_URL}/user-authorization/user/forgot-password/verify-otp`,
+  FIRST_LOGIN_OTP: `${API_CONFIG.AUTH_BASE_URL}/user-authorization/user/first-login/send-otp`,
+  CHANGE_PASSWORD_FIRST_LOGIN: `${API_CONFIG.AUTH_BASE_URL}/user-authorization/user/first-login/change-password`,
   
-  // Dashboard (from previous doc, keeping it)
+  // Dashboard
   DASHBOARD: `${API_CONFIG.AUTH_BASE_URL}/user-mgmt/user/dashboard`,
   
   // User Management - Checker

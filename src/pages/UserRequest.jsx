@@ -1,260 +1,589 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, ChevronUp, ChevronDown } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, Download, Calendar, ArrowRight } from 'lucide-react';
 
-const ALL_USERS = [
-  { id: 1, firstName: 'Krishna',  lastName: 'Das',     userName: 'SP028',   mobile: '809829919',  email: 'Krishna@gmail.com',  role: 'Maker',   dateCreated: '19/06/2024', status: 'Active' },
-  { id: 2, firstName: 'Aarav',    lastName: 'Patel',   userName: 'SP029',   mobile: '987654321',  email: 'aarav@gmail.com',    role: 'Checker', dateCreated: '20/06/2024', status: 'Pending' },
-  { id: 3, firstName: 'Adeline',  lastName: 'Ballard', userName: 'Adeline', mobile: '9999888800', email: 'Adeline@gmail.com',  role: 'CBC',     dateCreated: '12/09/2025', status: 'Active' },
-  { id: 4, firstName: 'Rohit',    lastName: 'Sharma',  userName: 'RS045',   mobile: '9876543210', email: 'rohit@gmail.com',    role: 'Maker',   dateCreated: '01/01/2025', status: 'Pending' },
-  { id: 5, firstName: 'Priya',    lastName: 'Singh',   userName: 'PS060',   mobile: '9123456789', email: 'priya@gmail.com',    role: 'Checker', dateCreated: '15/03/2025', status: 'Active' },
-  { id: 6, firstName: 'Amit',     lastName: 'Kumar',   userName: 'AK071',   mobile: '9988776655', email: 'amit@gmail.com',     role: 'CBC',     dateCreated: '22/11/2024', status: 'Active' },
-  { id: 7, firstName: 'Sunita',   lastName: 'Rao',     userName: 'SR082',   mobile: '9001122334', email: 'sunita@gmail.com',   role: 'Maker',   dateCreated: '10/02/2025', status: 'Pending' },
-  { id: 8, firstName: 'Deepak',   lastName: 'Verma',   userName: 'DV093',   mobile: '9112233445', email: 'deepak@gmail.com',   role: 'Checker', dateCreated: '05/04/2025', status: 'Active' },
-  { id: 9, firstName: 'Meena',    lastName: 'Joshi',   userName: 'MJ104',   mobile: '9223344556', email: 'meena@gmail.com',    role: 'CBC',     dateCreated: '18/07/2024', status: 'Active' },
-  { id: 10, firstName: 'Rakesh',  lastName: 'Gupta',   userName: 'RG115',   mobile: '9334455667', email: 'rakesh@gmail.com',   role: 'Maker',   dateCreated: '30/08/2024', status: 'Pending' },
-];
-
-const PAGE_SIZES = [5, 10, 20];
-
-const SortIcon = ({ field, sortField, sortDir }) => {
-  if (sortField !== field) return <span style={{ color: '#D1D5DB', marginLeft: '4px' }}>↕</span>;
-  return sortDir === 'asc'
-    ? <ChevronUp size={13} style={{ marginLeft: '4px', color: '#D32F2F' }} />
-    : <ChevronDown size={13} style={{ marginLeft: '4px', color: '#D32F2F' }} />;
-};
+const MOCK_DATA = Array.from({ length: 50 }, (_, i) => ({
+  id: i + 1,
+  sNo: i + 1,
+  username: 'john_doe',
+  employeeId: `EMP9219${i + 1}`,
+  employeeName: ['Carson Darrin', 'Ashy Handgun', 'Larry Doe', 'Sara Soudan', 'Joseph William', 'Penjani Inyene', 'Omar Darobe'][i % 7],
+  mobileNumber: '+91 9238732872',
+  emailId: 'johndoe@gmail.com',
+  details: {
+    userRole: i % 2 === 0 ? 'Maker' : 'Checker',
+    employeeName: 'Sachin Sharma',
+    emailAddress: 'sachinsharmaa@gmail.com',
+    updatedBy: 'Admin',
+    updatedDate: '12.09.2024',
+    status: '-',
+    operationType: '-',
+    createdBy: 'Admin',
+    creationDate: '11.09.2024',
+    mobileNumber: '+91 98368 092118',
+    action: '-',
+    remarks: 'Test Remarks'
+  }
+}));
 
 const UserRequest = () => {
-  const navigate = useNavigate();
-  const [searchMode, setSearchMode] = useState('username');
-  const [searchText, setSearchText] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [sortField, setSortField] = useState('');
-  const [sortDir, setSortDir] = useState('asc');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
+  const [searchMode, setSearchMode] = useState('date');
+  const [expandedRows, setExpandedRows] = useState([]);
+  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(6);
+  const [goToPage, setGoToPage] = useState('9');
 
-  // Sorting
-  const handleSort = (field) => {
-    if (sortField === field) {
-      setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDir('asc');
-    }
-    setPage(1);
+  const toggleRow = (id) => {
+    setExpandedRows(prev => 
+      prev.includes(id) ? prev.filter(rowId => rowId !== id) : [...prev, id]
+    );
   };
 
-  // Filter + sort
-  const filtered = useMemo(() => {
-    let list = [...ALL_USERS];
-
-    if (searchMode === 'username' && searchText.trim()) {
-      const q = searchText.toLowerCase();
-      list = list.filter(u =>
-        u.userName.toLowerCase().includes(q) ||
-        u.firstName.toLowerCase().includes(q) ||
-        u.lastName.toLowerCase().includes(q)
-      );
-    }
-
-    if (searchMode === 'date' && (dateFrom || dateTo)) {
-      list = list.filter(u => {
-        const [d, m, y] = u.dateCreated.split('/');
-        const date = new Date(`${y}-${m}-${d}`);
-        if (dateFrom && date < new Date(dateFrom)) return false;
-        if (dateTo && date > new Date(dateTo)) return false;
-        return true;
-      });
-    }
-
-    if (sortField) {
-      list.sort((a, b) => {
-        const va = a[sortField]?.toString().toLowerCase() ?? '';
-        const vb = b[sortField]?.toString().toLowerCase() ?? '';
-        return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
-      });
-    }
-
-    return list;
-  }, [searchText, searchMode, dateFrom, dateTo, sortField, sortDir]);
-
-  // Pagination
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
-
-  // Checkbox logic
-  const allOnPageSelected = paginated.length > 0 && paginated.every(u => selectedIds.includes(u.id));
-  const toggleAll = () => {
-    if (allOnPageSelected) {
-      setSelectedIds(ids => ids.filter(id => !paginated.find(u => u.id === id)));
-    } else {
-      setSelectedIds(ids => [...new Set([...ids, ...paginated.map(u => u.id)])]);
-    }
-  };
-  const toggleOne = (id) => setSelectedIds(ids => ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
-
-  const pageNumbers = () => {
-    const pages = [];
-    for (let i = 1; i <= totalPages; i++) pages.push(i);
-    return pages;
+  const renderPagination = () => {
+    return (
+      <div style={paginationWrapperStyle}>
+        <div style={paginationLeftStyle}>
+          <span style={paginationLabelStyle}>Row per page</span>
+          <div style={selectWrapperStyle}>
+            <select 
+              value={pageSize} 
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              style={selectStyle}
+            >
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+              <option value={50}>50</option>
+            </select>
+            <ChevronDown size={14} style={selectIconStyle} />
+          </div>
+          <span style={paginationLabelStyle}>Go to</span>
+          <input 
+            type="text" 
+            value={goToPage} 
+            onChange={(e) => setGoToPage(e.target.value)}
+            style={goToInputStyle}
+          />
+        </div>
+        
+        <div style={paginationRightStyle}>
+          <button style={pageBtnStyle}>&#8249;</button>
+          <button style={pageBtnStyle}>1</button>
+          <span style={ellipsisStyle}>...</span>
+          <button style={pageBtnStyle}>4</button>
+          <button style={pageBtnStyle}>5</button>
+          <button style={{...pageBtnStyle, ...pageBtnActiveStyle}}>6</button>
+          <button style={pageBtnStyle}>7</button>
+          <button style={pageBtnStyle}>8</button>
+          <span style={ellipsisStyle}>...</span>
+          <button style={pageBtnStyle}>50</button>
+          <button style={pageBtnStyle}>&#8250;</button>
+        </div>
+      </div>
+    );
   };
 
   return (
-    <div>
-      <div className="breadcrumb">
-        User Management &rsaquo; <span className="active">User Request</span>
+    <div style={containerStyle}>
+      {/* Breadcrumbs */}
+      <div style={breadcrumbStyle}>
+        Bank User Management / <span style={{ color: '#333', fontWeight: '500' }}>User Request</span>
       </div>
 
-      <h2 className="page-title" style={{ fontSize: '18px', fontWeight: '700' }}>User Request</h2>
+      {/* Title */}
+      <h2 style={pageTitleStyle}>User Request</h2>
 
-      <div className="table-controls">
-        {/* Search mode toggle */}
-        <div className="radio-group">
-          <label className="radio-label">
-            <input type="radio" name="searchMode" checked={searchMode === 'date'}
-              onChange={() => { setSearchMode('date'); setSearchText(''); setPage(1); }} />
+      {/* Filter Section */}
+      <div style={filterSectionStyle}>
+        <div style={radioGroupStyle}>
+          <label style={radioLabelStyle}>
+            <input 
+              type="radio" 
+              name="searchMode" 
+              checked={searchMode === 'date'} 
+              onChange={() => setSearchMode('date')}
+              style={radioInputStyle}
+            />
             Search by Date Range
           </label>
-          <label className="radio-label">
-            <input type="radio" name="searchMode" checked={searchMode === 'username'}
-              onChange={() => { setSearchMode('username'); setDateFrom(''); setDateTo(''); setPage(1); }} />
+          <label style={radioLabelStyle}>
+            <input 
+              type="radio" 
+              name="searchMode" 
+              checked={searchMode === 'username'} 
+              onChange={() => setSearchMode('username')}
+              style={radioInputStyle}
+            />
             Search by User Name
           </label>
         </div>
 
-        {/* Search inputs */}
-        {searchMode === 'username' ? (
-          <div className="search-box">
-            <Search />
-            <input
-              type="text"
-              placeholder="Search by name or username…"
-              value={searchText}
-              onChange={e => { setSearchText(e.target.value); setPage(1); }}
-            />
+        <div style={filterRowStyle}>
+          <div style={searchWrapperStyle}>
+            <Search size={18} style={searchIconStyle} />
+            <input type="text" placeholder="Search here" style={searchInputStyle} />
           </div>
-        ) : (
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-end' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#6B7280', marginBottom: '6px' }}>From</label>
-              <input type="date" className="input-field" style={{ padding: '10px 14px' }}
-                value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#6B7280', marginBottom: '6px' }}>To</label>
-              <input type="date" className="input-field" style={{ padding: '10px 14px' }}
-                value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} />
-            </div>
-            <button
-              onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }}
-              style={{ padding: '10px 16px', borderRadius: '6px', border: '1px solid #E5E7EB', background: 'white', fontSize: '13px', fontWeight: 600, color: '#6B7280', cursor: 'pointer' }}>
-              Clear
-            </button>
+
+          <div style={dateRangeWrapperStyle}>
+            <input type="text" placeholder="Start date" style={dateInputStyle} />
+            <ArrowRight size={14} color="#999" />
+            <input type="text" placeholder="End date" style={dateInputStyle} />
+            <Calendar size={18} color="#999" style={{ marginLeft: '8px' }} />
           </div>
-        )}
+
+          <div style={dropdownWrapperStyle}>
+            <select style={dropdownStyle}>
+              <option>User Type</option>
+              <option>Bank User</option>
+              <option>CBC</option>
+              <option>CBC Maker</option>
+              <option>Master Distributor</option>
+              <option>Distributor</option>
+              <option>Agent</option>
+            </select>
+            <ChevronDown size={16} style={dropdownIconStyle} />
+          </div>
+
+          <div style={dropdownWrapperStyle}>
+            <select style={dropdownStyle}>
+              <option>Status</option>
+              <option>Pending</option>
+              <option>Approved</option>
+              <option>Rejected</option>
+            </select>
+            <ChevronDown size={16} style={dropdownIconStyle} />
+          </div>
+
+          <button style={downloadBtnStyle}>
+            <Download size={16} />
+            Download Excel
+          </button>
+        </div>
       </div>
 
-      {/* Table */}
-      <div className="data-table-container">
-        <table className="data-table">
+      {/* Table Section */}
+      <div style={tableCardStyle}>
+        <table style={tableStyle}>
           <thead>
-            <tr>
-              <th style={{ width: '48px', textAlign: 'center' }}>
-                <input type="checkbox" checked={allOnPageSelected} onChange={toggleAll}
-                  style={{ accentColor: '#D32F2F', width: '15px', height: '15px', cursor: 'pointer' }} />
-              </th>
-              {[
-                { key: 'firstName', label: 'First Name' },
-                { key: 'lastName', label: 'Last Name' },
-                { key: 'userName', label: 'User Name' },
-                { key: 'mobile', label: 'Mobile No.' },
-                { key: 'email', label: 'Email ID' },
-                { key: 'role', label: 'Role' },
-                { key: 'dateCreated', label: 'Date Created' },
-                { key: 'status', label: 'Status' },
-              ].map(col => (
-                <th key={col.key} onClick={() => handleSort(col.key)}
-                  style={{ cursor: 'pointer', userSelect: 'none' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-                    {col.label}
-                    <SortIcon field={col.key} sortField={sortField} sortDir={sortDir} />
-                  </span>
-                </th>
-              ))}
-              <th>Action</th>
+            <tr style={theadTrStyle}>
+              <th style={{...thStyle, width: '60px'}}>S. No. <ChevronDown size={12} style={sortIconStyle} /></th>
+              <th style={thStyle}>Username <ChevronDown size={12} style={sortIconStyle} /></th>
+              <th style={thStyle}>Employee ID <ChevronDown size={12} style={sortIconStyle} /></th>
+              <th style={thStyle}>Employee Name <ChevronDown size={12} style={sortIconStyle} /></th>
+              <th style={thStyle}>Mobile Number <ChevronDown size={12} style={sortIconStyle} /></th>
+              <th style={thStyle}>Email ID <ChevronDown size={12} style={sortIconStyle} /></th>
+              <th style={{...thStyle, textAlign: 'center'}}>Expand</th>
             </tr>
           </thead>
           <tbody>
-            {paginated.length === 0 ? (
-              <tr>
-                <td colSpan={10} style={{ textAlign: 'center', padding: '48px', color: '#9CA3AF' }}>
-                  No users match your search.
-                </td>
-              </tr>
-            ) : (
-              paginated.map(user => (
-                <tr key={user.id} className={selectedIds.includes(user.id) ? 'selected' : ''}>
-                  <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={selectedIds.includes(user.id)} onChange={() => toggleOne(user.id)}
-                      style={{ accentColor: '#D32F2F', width: '15px', height: '15px', cursor: 'pointer' }} />
+            {MOCK_DATA.slice(0, 8).map((row) => (
+              <React.Fragment key={row.id}>
+                <tr style={trStyle}>
+                  <td style={tdStyle}>{row.sNo}</td>
+                  <td style={tdStyle}>{row.username}</td>
+                  <td style={tdStyle}>{row.employeeId}</td>
+                  <td style={tdStyle}>
+                    <div style={nameCellStyle}>
+                      <div style={avatarStyle}>
+                        <img 
+                          src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${row.employeeName}`} 
+                          alt="" 
+                          style={{width: '100%', height: '100%'}} 
+                        />
+                      </div>
+                      {row.employeeName}
+                    </div>
                   </td>
-                  <td>{user.firstName}</td>
-                  <td>{user.lastName}</td>
-                  <td style={{ fontWeight: 600 }}>{user.userName}</td>
-                  <td>{user.mobile}</td>
-                  <td>{user.email}</td>
-                  <td>
-                    <span style={{ padding: '3px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: 600, background: '#F3F4F6', color: '#374151' }}>
-                      {user.role}
-                    </span>
-                  </td>
-                  <td>{user.dateCreated}</td>
-                  <td>
-                    <span style={{
-                      padding: '3px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: 600,
-                      background: user.status === 'Active' ? '#F0FDF4' : '#FFFBEB',
-                      color: user.status === 'Active' ? '#16A34A' : '#D97706',
-                    }}>
-                      {user.status}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="action-link" onClick={() => navigate(`/users/requests/${user.id}`)}>
-                      View Details
-                    </span>
+                  <td style={tdStyle}>{row.mobileNumber}</td>
+                  <td style={tdStyle}>{row.emailId}</td>
+                  <td style={{...tdStyle, textAlign: 'center'}}>
+                    <button onClick={() => toggleRow(row.id)} style={expandBtnStyle}>
+                      {expandedRows.includes(row.id) ? <ChevronUp size={20} color="#8B0000" /> : <ChevronDown size={20} color="#718096" />}
+                    </button>
                   </td>
                 </tr>
-              ))
-            )}
+                {expandedRows.includes(row.id) && (
+                  <tr>
+                    <td colSpan={7} style={expandedRowStyle}>
+                      <div style={detailsGridStyle}>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>User Role</span>
+                          <span style={detailValueStyle}>{row.details.userRole}</span>
+                        </div>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Employee Name</span>
+                          <span style={detailValueStyle}>{row.details.employeeName}</span>
+                        </div>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Email Address</span>
+                          <span style={detailValueStyle}>{row.details.emailAddress}</span>
+                        </div>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Updated By</span>
+                          <span style={detailValueStyle}>{row.details.updatedBy}</span>
+                        </div>
+                        
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Updated Date</span>
+                          <span style={detailValueStyle}>{row.details.updatedDate}</span>
+                        </div>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Status</span>
+                          <span style={detailValueStyle}>{row.details.status}</span>
+                        </div>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Operation Type</span>
+                          <span style={detailValueStyle}>{row.details.operationType}</span>
+                        </div>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Created By</span>
+                          <span style={detailValueStyle}>{row.details.createdBy}</span>
+                        </div>
+
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Creation Date</span>
+                          <span style={detailValueStyle}>{row.details.creationDate}</span>
+                        </div>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Mobile Number</span>
+                          <span style={detailValueStyle}>{row.details.mobileNumber}</span>
+                        </div>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Action</span>
+                          <span style={detailValueStyle}>{row.details.action}</span>
+                        </div>
+                        <div style={detailItemStyle}>
+                          <span style={detailLabelStyle}>Remarks</span>
+                          <span style={detailValueStyle}>{row.details.remarks}</span>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            ))}
           </tbody>
         </table>
-
-        {/* Pagination */}
-        <div className="pagination-container">
-          <div className="pagination-left">
-            <span>Rows per page</span>
-            <select className="page-select" value={pageSize}
-              onChange={e => { setPageSize(Number(e.target.value)); setPage(1); }}>
-              {PAGE_SIZES.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <span style={{ color: '#9CA3AF' }}>
-              {filtered.length === 0 ? '0' : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, filtered.length)}`} of {filtered.length}
-            </span>
-          </div>
-          <div className="pagination-right">
-            <button className="page-btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>&#8249;</button>
-            {pageNumbers().map(n => (
-              <button key={n} className={`page-btn ${n === page ? 'active' : ''}`} onClick={() => setPage(n)}>{n}</button>
-            ))}
-            <button className="page-btn" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>&#8250;</button>
-          </div>
-        </div>
+        
+        {renderPagination()}
       </div>
     </div>
   );
+};
+
+// ─── STYLES ──────────────────────────────────────────────────────────────────
+
+const containerStyle = {
+  padding: '10px 0',
+  fontFamily: "'Inter', sans-serif",
+};
+
+const breadcrumbStyle = {
+  fontSize: '13px',
+  color: '#999',
+  marginBottom: '20px',
+};
+
+const pageTitleStyle = {
+  fontSize: '24px',
+  fontWeight: '700',
+  color: '#333',
+  marginBottom: '24px',
+};
+
+const filterSectionStyle = {
+  marginBottom: '30px',
+};
+
+const radioGroupStyle = {
+  display: 'flex',
+  gap: '24px',
+  marginBottom: '20px',
+};
+
+const radioLabelStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  fontSize: '14px',
+  color: '#333',
+  cursor: 'pointer',
+  fontWeight: '500',
+};
+
+const radioInputStyle = {
+  accentColor: '#8B0000',
+  width: '18px',
+  height: '18px',
+};
+
+const filterRowStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '16px',
+  flexWrap: 'wrap',
+};
+
+const searchWrapperStyle = {
+  position: 'relative',
+  width: '240px',
+};
+
+const searchIconStyle = {
+  position: 'absolute',
+  left: '12px',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  color: '#999',
+};
+
+const searchInputStyle = {
+  width: '100%',
+  padding: '10px 12px 10px 40px',
+  border: '1px solid #E2E8F0',
+  borderRadius: '6px',
+  fontSize: '14px',
+  outline: 'none',
+};
+
+const dateRangeWrapperStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '10px 12px',
+  border: '1px solid #E2E8F0',
+  borderRadius: '6px',
+  backgroundColor: '#fff',
+  width: '340px',
+};
+
+const dateInputStyle = {
+  border: 'none',
+  outline: 'none',
+  fontSize: '14px',
+  width: '100px',
+  color: '#333',
+};
+
+const dropdownWrapperStyle = {
+  position: 'relative',
+  width: '200px',
+};
+
+const dropdownStyle = {
+  width: '100%',
+  padding: '10px 12px',
+  paddingRight: '30px',
+  border: '1px solid #E2E8F0',
+  borderRadius: '6px',
+  fontSize: '14px',
+  appearance: 'none',
+  backgroundColor: '#fff',
+  outline: 'none',
+  color: '#666',
+};
+
+const dropdownIconStyle = {
+  position: 'absolute',
+  right: '10px',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  color: '#999',
+  pointerEvents: 'none',
+};
+
+const downloadBtnStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '10px 20px',
+  backgroundColor: '#8B0000',
+  color: '#fff',
+  border: 'none',
+  borderRadius: '6px',
+  fontSize: '14px',
+  fontWeight: '600',
+  cursor: 'pointer',
+  marginLeft: 'auto',
+};
+
+const tableCardStyle = {
+  backgroundColor: '#fff',
+  borderRadius: '12px',
+  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+  overflow: 'hidden',
+  border: '1px solid #F0F0F0',
+};
+
+const tableStyle = {
+  width: '100%',
+  borderCollapse: 'collapse',
+};
+
+const theadTrStyle = {
+  backgroundColor: '#F9FAFB',
+};
+
+const thStyle = {
+  padding: '16px 24px',
+  textAlign: 'left',
+  fontSize: '13px',
+  fontWeight: '600',
+  color: '#4A5568',
+  borderBottom: '1px solid #EDF2F7',
+};
+
+const sortIconStyle = {
+  marginLeft: '4px',
+  color: '#CBD5E0',
+  verticalAlign: 'middle',
+};
+
+const trStyle = {
+  borderBottom: '1px solid #F7FAFC',
+};
+
+const tdStyle = {
+  padding: '20px 24px',
+  fontSize: '14px',
+  color: '#4A5568',
+};
+
+const nameCellStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '12px',
+  fontWeight: '500',
+};
+
+const avatarStyle = {
+  width: '32px',
+  height: '32px',
+  borderRadius: '50%',
+  backgroundColor: '#E2E8F0',
+  overflow: 'hidden',
+};
+
+const expandBtnStyle = {
+  padding: '4px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  margin: '0 auto',
+};
+
+const expandedRowStyle = {
+  padding: '30px 40px',
+  backgroundColor: '#fff',
+  borderBottom: '1px solid #EDF2F7',
+};
+
+const detailsGridStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(4, 1fr)',
+  gap: '30px',
+};
+
+const detailItemStyle = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '8px',
+};
+
+const detailLabelStyle = {
+  fontSize: '13px',
+  color: '#718096',
+  fontWeight: '500',
+};
+
+const detailValueStyle = {
+  fontSize: '14px',
+  color: '#2D3748',
+  fontWeight: '500',
+};
+
+const paginationWrapperStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  padding: '20px 32px',
+  backgroundColor: '#fff',
+};
+
+const paginationLeftStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '12px',
+};
+
+const paginationLabelStyle = {
+  fontSize: '13px',
+  color: '#718096',
+};
+
+const selectWrapperStyle = {
+  position: 'relative',
+};
+
+const selectStyle = {
+  padding: '6px 30px 6px 12px',
+  fontSize: '13px',
+  border: '1px solid #E2E8F0',
+  borderRadius: '4px',
+  appearance: 'none',
+  backgroundColor: '#fff',
+  outline: 'none',
+  fontWeight: '500',
+};
+
+const selectIconStyle = {
+  position: 'absolute',
+  right: '8px',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  color: '#718096',
+  pointerEvents: 'none',
+};
+
+const goToInputStyle = {
+  width: '50px',
+  padding: '6px',
+  textAlign: 'center',
+  border: '1px solid #E2E8F0',
+  borderRadius: '4px',
+  fontSize: '13px',
+  outline: 'none',
+  fontWeight: '500',
+};
+
+const paginationRightStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '4px',
+};
+
+const pageBtnStyle = {
+  minWidth: '32px',
+  height: '32px',
+  padding: '0 8px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: '4px',
+  fontSize: '13px',
+  color: '#718096',
+  fontWeight: '500',
+  border: '1px solid transparent',
+};
+
+const pageBtnActiveStyle = {
+  border: '1px solid #8B0000',
+  color: '#8B0000',
+  backgroundColor: '#fff',
+};
+
+const ellipsisStyle = {
+  padding: '0 4px',
+  color: '#CBD5E0',
 };
 
 export default UserRequest;

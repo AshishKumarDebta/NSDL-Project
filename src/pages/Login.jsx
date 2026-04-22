@@ -1,15 +1,26 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
-import { loginApi } from '../api';
+import { loginApi, sendForgotPasswordOtp, verifyOtpSendTempPassword } from '../api';
 import nsdlLogo from '../assets/nsdl_logo.png';
 
+const STEPS = {
+  LOGIN: 'LOGIN',
+  FORGOT_PASSWORD: 'FORGOT_PASSWORD',
+  VERIFY_OTP: 'VERIFY_OTP',
+  SUCCESS: 'SUCCESS',
+};
+
 const Login = () => {
-  const [username, setUsername] = useState('ops_maker');
-  const [password, setPassword] = useState('.........');
+  const [step, setStep] = useState(STEPS.LOGIN);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [otp, setOtp] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,7 +30,7 @@ const Login = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await loginApi(username, password) ;
+      const response = await loginApi(username, password);
       if (response.success) {
         localStorage.setItem('token', response.token);
         localStorage.setItem('user', JSON.stringify(response.user));
@@ -27,252 +38,379 @@ const Login = () => {
         navigate(destination, { replace: true });
       }
     } catch (err) {
-      setError(err.message || 'Login failed.');
+      setError(err.message || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div
-      style={{
-        display: 'flex',
-        height: '100vh',           // ✅ Fixed: use 100vh not minHeight so it doesn't overflow
-        backgroundColor: '#ffffff',
-        fontFamily: "'Inter', Arial, sans-serif",
-        margin: 0,
-        padding: 0,
-        overflow: 'hidden',
-      }}
-    >
-      {/* ───── LEFT COLUMN ───── */}
-      <div
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '28px 32px',    // ✅ Fixed: reduced padding so box is bigger
-        }}
-      >
-        {/* Logo at top-left */}
-        <div style={{ marginBottom: '24px', flexShrink: 0 }}>
-          <img
-            src={nsdlLogo}
-            alt="NSDL Payments Bank"
-            style={{ height: '38px', width: 'auto' }}
-          />
-        </div>
+  const handleSendOtp = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      // In real scenario, might need username or mobile lookup
+      await sendForgotPasswordOtp(mobileNumber || username);
+      setStep(STEPS.VERIFY_OTP);
+    } catch (err) {
+      setError('Failed to send OTP. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-        {/* ✅ Fixed: flex:1 so grey box fills ALL remaining height; removed maxWidth & aspectRatio */}
-        <div
-          style={{
-            flex: 1,
-            backgroundColor: '#f0f0f0',
-            borderRadius: '8px',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            width: '100%',         // ✅ Fixed: full width, no maxWidth cap
-          }}
-        >
-          {/* Watermark SVG — scaled to container */}
-          <svg
-            viewBox="0 0 100 100"
-            style={{
-              width: '55%',        // ✅ Fixed: percentage so it scales with box
-              height: '55%',
-              opacity: 0.12,
-            }}
-          >
-            <path
-              d="M 50,22 C 34.5,22 22,34.5 22,50 C 22,65.5 34.5,78 50,78"
-              fill="none"
-              stroke="#000"
-              strokeWidth="13"
-              strokeLinecap="round"
-            />
-            <path d="M 50,22 L 66,22 L 50,38 Z" fill="#000" />
-            <path
-              d="M 50,78 C 65.5,78 78,65.5 78,50 C 78,34.5 65.5,22 50,22"
-              fill="none"
-              stroke="#000"
-              strokeWidth="13"
-              strokeLinecap="round"
-            />
-            <path d="M 50,78 L 34,78 L 50,62 Z" fill="#000" />
-          </svg>
-        </div>
-      </div>
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      await verifyOtpSendTempPassword(mobileNumber || username, otp);
+      setStep(STEPS.SUCCESS);
+    } catch (err) {
+      setError('Invalid OTP. Please check and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      {/* ───── RIGHT COLUMN ───── */}
-      <div
-        style={{
-          flex: 1,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          padding: '40px',
-        }}
-      >
-        <div style={{ width: '100%', maxWidth: '400px' }}>
-          <h1
-            style={{
-              fontSize: '34px',
-              fontWeight: '700',
-              margin: '0 0 8px 0',
-              color: '#111',
-              letterSpacing: '-0.5px',
-            }}
-          >
-            Welcome Back!
-          </h1>
-          <p style={{ fontSize: '14px', color: '#666', margin: '0 0 32px 0' }}>
-            Please enter your details
-          </p>
-
-          {error && (
-            <div style={{ color: 'red', fontSize: '13px', marginBottom: '14px' }}>
-              {error}
+  const renderStep = () => {
+    switch (step) {
+      case STEPS.FORGOT_PASSWORD:
+        return (
+          <div style={cardStyle}>
+            <div style={logoContainerStyle}>
+              <img src={nsdlLogo} alt="NSDL Payments Bank" style={logoStyle} />
             </div>
-          )}
-
-          <form onSubmit={handleLogin}>
-
-            {/* Username */}
-            <div style={{ position: 'relative', marginBottom: '24px' }}>
-              <label
-                style={{
-                  position: 'absolute',
-                  top: '-9px',
-                  left: '12px',
-                  backgroundColor: '#fff',
-                  padding: '0 4px',
-                  fontSize: '11px',
-                  color: '#888',
-                  zIndex: 1,
-                }}
-              >
-                Username *
-              </label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '13px 16px',
-                  fontSize: '15px',
-                  border: '1px solid #ccc',
-                  borderRadius: '4px',
-                  backgroundColor: username ? '#eef3ff' : '#fff',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                }}
-              />
-            </div>
-
-            {/* Password */}
-            <div style={{ position: 'relative', marginBottom: '16px' }}>
-              <label
-                style={{
-                  position: 'absolute',
-                  top: '-9px',
-                  left: '12px',
-                  backgroundColor: '#fff',
-                  padding: '0 4px',
-                  fontSize: '11px',
-                  color: '#888',
-                  zIndex: 1,
-                }}
-              >
-                Password *
-              </label>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '13px 44px 13px 16px',
-                  fontSize: '15px',
-                  border: '1px solid #ccc',
-                  borderRadius: '4px',
-                  backgroundColor: password ? '#eef3ff' : '#fff',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#888',
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: 0,
-                }}
-              >
-                {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
-              </button>
-            </div>
-
-            {/* Remember me + Forgot Password */}
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '28px',
-                fontSize: '13px',
-              }}
-            >
-              <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', color: '#444' }}>
+            <h2 style={titleStyle}>Forgot Password</h2>
+            <p style={subtitleStyle}>
+              Lost your password? No worries. Enter your Mobile Number, and we'll help you reset it.
+            </p>
+            <form onSubmit={handleSendOtp} style={formStyle}>
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>Mobile Number</label>
                 <input
-                  type="checkbox"
-                  style={{ marginRight: '8px', width: '15px', height: '15px' }}
+                  type="text"
+                  placeholder="Please enter your Mobile Number"
+                  value={mobileNumber}
+                  onChange={(e) => setMobileNumber(e.target.value)}
+                  style={inputStyle}
+                  required
                 />
-                Remember me
-              </label>
-              <a href="#" style={{ color: '#444', textDecoration: 'none', fontWeight: '500' }}>
-                Forgot Password?
-              </a>
-            </div>
+              </div>
+              {error && <p style={errorStyle}>{error}</p>}
+              <button type="submit" disabled={loading} style={buttonStyle}>
+                {loading ? 'Sending...' : 'Send OTP'}
+              </button>
+              <p style={footerLinkStyle}>
+                Remembered Password? <span onClick={() => setStep(STEPS.LOGIN)} style={activeLinkStyle}>Log In</span>
+              </p>
+            </form>
+          </div>
+        );
 
-            {/* Login Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                width: '100%',
-                padding: '13px',
-                backgroundColor: '#8B0000',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '4px',
-                fontSize: '15px',
-                fontWeight: '600',
-                cursor: loading ? 'not-allowed' : 'pointer',
-                opacity: loading ? 0.7 : 1,
-                transition: 'background-color 0.2s',
-                letterSpacing: '0.3px',
-              }}
-              onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#700000')}
-              onMouseOut={(e) => (e.currentTarget.style.backgroundColor = '#8B0000')}
-            >
-              {loading ? 'Logging in...' : 'Login'}
+      case STEPS.VERIFY_OTP:
+        return (
+          <div style={cardStyle}>
+            <div style={logoContainerStyle}>
+              <img src={nsdlLogo} alt="NSDL Payments Bank" style={logoStyle} />
+            </div>
+            <h2 style={titleStyle}>Phone Verification</h2>
+            <p style={subtitleStyle}>
+              To ensure your account security, please verify your Mobile Number by entering the OTP (One-Time Password) sent to your mobile device.
+            </p>
+            <form onSubmit={handleVerifyOtp} style={formStyle}>
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>OTP</label>
+                <input
+                  type="text"
+                  placeholder="Please enter OTP"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  style={inputStyle}
+                  required
+                />
+              </div>
+              {error && <p style={errorStyle}>{error}</p>}
+              <button type="submit" disabled={loading} style={buttonStyle}>
+                {loading ? 'Verifying...' : 'Verify'}
+              </button>
+              <p style={footerLinkStyle}>
+                Remembered Password? <span onClick={() => setStep(STEPS.LOGIN)} style={activeLinkStyle}>Log In</span>
+              </p>
+            </form>
+          </div>
+        );
+
+      case STEPS.SUCCESS:
+        return (
+          <div style={cardStyle}>
+            <div style={logoContainerStyle}>
+              <img src={nsdlLogo} alt="NSDL Payments Bank" style={logoStyle} />
+            </div>
+            <h2 style={titleStyle}>Verification Success!</h2>
+            <p style={subtitleStyle}>
+              Your mobile number has been successfully verified. You'll receive your login credentials via registered Email address. The login credentials will be shared with you in your email. So keep checking your inbox.
+            </p>
+            <button onClick={() => setStep(STEPS.LOGIN)} style={buttonStyle}>
+              Login
             </button>
-          </form>
+          </div>
+        );
+
+      default: // LOGIN
+        return (
+          <div style={cardStyle}>
+            <div style={logoContainerStyle}>
+              <img src={nsdlLogo} alt="NSDL Payments Bank" style={logoStyle} />
+            </div>
+            <h2 style={titleStyle}>Login to your Account</h2>
+            <form onSubmit={handleLogin} style={formStyle}>
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>Username</label>
+                <input
+                  type="text"
+                  placeholder="Enter your Username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  style={inputStyle}
+                  required
+                />
+              </div>
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>Password</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    style={inputStyle}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={eyeButtonStyle}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+              {error && <p style={errorStyle}>{error}</p>}
+              <button type="submit" disabled={loading} style={buttonStyle}>
+                {loading ? 'Logging in...' : 'Login'}
+              </button>
+              <div style={optionsStyle}>
+                <label style={checkboxLabelStyle}>
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    style={checkboxStyle}
+                  />
+                  Remember Me
+                </label>
+                <span onClick={() => setStep(STEPS.FORGOT_PASSWORD)} style={forgotPasswordStyle}>
+                  Forgot Password?
+                </span>
+              </div>
+            </form>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div style={containerStyle}>
+      <div style={backgroundBlurStyle} />
+      <div style={contentStyle}>
+        {renderStep()}
+        <div style={footerStyle}>
+          <span style={footerLinkItemStyle}>Terms and Conditions</span>
+          <span style={footerLinkItemStyle}>Privacy Policy</span>
+          <span style={footerLinkItemStyle}>CA Privacy Notice</span>
         </div>
       </div>
     </div>
   );
+};
+
+// ─── STYLES ──────────────────────────────────────────────────────────────────
+
+const containerStyle = {
+  position: 'relative',
+  height: '100vh',
+  width: '100vw',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  backgroundColor: '#f9f9f9',
+  fontFamily: "'Inter', sans-serif",
+  overflow: 'hidden',
+};
+
+const backgroundBlurStyle = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  width: '100%',
+  height: '100%',
+  background: 'radial-gradient(circle at 10% 40%, rgba(139, 0, 0, 0.15) 0%, transparent 40%), radial-gradient(circle at 5% 70%, rgba(139, 0, 0, 0.1) 0%, transparent 30%)',
+  zIndex: 1,
+};
+
+const contentStyle = {
+  position: 'relative',
+  zIndex: 2,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  width: '100%',
+  maxWidth: '500px',
+  padding: '20px',
+};
+
+const cardStyle = {
+  backgroundColor: '#fff',
+  padding: '48px 40px',
+  borderRadius: '12px',
+  boxShadow: '0 8px 30px rgba(0, 0, 0, 0.08)',
+  width: '100%',
+  textAlign: 'center',
+};
+
+const logoContainerStyle = {
+  marginBottom: '40px',
+};
+
+const logoStyle = {
+  height: '32px',
+  width: 'auto',
+};
+
+const titleStyle = {
+  fontSize: '22px',
+  fontWeight: '700',
+  color: '#333',
+  marginBottom: '24px',
+};
+
+const subtitleStyle = {
+  fontSize: '14px',
+  color: '#666',
+  lineHeight: '1.6',
+  marginBottom: '32px',
+  padding: '0 10px',
+};
+
+const formStyle = {
+  width: '100%',
+};
+
+const inputGroupStyle = {
+  textAlign: 'left',
+  marginBottom: '20px',
+};
+
+const labelStyle = {
+  display: 'block',
+  fontSize: '12px',
+  fontWeight: '500',
+  color: '#888',
+  marginBottom: '8px',
+};
+
+const inputStyle = {
+  width: '100%',
+  padding: '12px 14px',
+  fontSize: '14px',
+  border: '1px solid #e0e0e0',
+  borderRadius: '6px',
+  outline: 'none',
+  transition: 'border-color 0.2s',
+  boxSizing: 'border-box',
+};
+
+const eyeButtonStyle = {
+  position: 'absolute',
+  right: '12px',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  color: '#ccc',
+  padding: 0,
+};
+
+const buttonStyle = {
+  width: '100%',
+  padding: '14px',
+  backgroundColor: '#8B0000',
+  color: '#fff',
+  fontSize: '15px',
+  fontWeight: '600',
+  borderRadius: '6px',
+  marginTop: '10px',
+  marginBottom: '20px',
+  transition: 'background-color 0.2s',
+};
+
+const optionsStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  fontSize: '13px',
+};
+
+const checkboxLabelStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  color: '#555',
+  cursor: 'pointer',
+};
+
+const checkboxStyle = {
+  width: '16px',
+  height: '16px',
+  cursor: 'pointer',
+};
+
+const forgotPasswordStyle = {
+  color: '#8B0000',
+  fontWeight: '600',
+  cursor: 'pointer',
+};
+
+const footerLinkStyle = {
+  fontSize: '13px',
+  color: '#666',
+  marginTop: '10px',
+};
+
+const activeLinkStyle = {
+  color: '#8B0000',
+  fontWeight: '600',
+  cursor: 'pointer',
+  marginLeft: '4px',
+};
+
+const errorStyle = {
+  color: '#d32f2f',
+  fontSize: '12px',
+  marginBottom: '16px',
+  textAlign: 'left',
+};
+
+const footerStyle = {
+  marginTop: '100px',
+  display: 'flex',
+  gap: '30px',
+};
+
+const footerLinkItemStyle = {
+  fontSize: '11px',
+  color: '#aaa',
+  cursor: 'pointer',
+  fontWeight: '500',
 };
 
 export default Login;

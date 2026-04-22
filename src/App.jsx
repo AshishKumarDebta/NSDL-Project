@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard';
 import UserRequest from './pages/UserRequest';
 import UserProfile from './pages/UserProfile';
 import UserListReport from './pages/UserListReport';
+import Functionalities from './pages/Functionalities';
 import AuditTrail from './pages/AuditTrail';
 import Reports from './pages/Reports';
 
@@ -31,7 +32,9 @@ function App() {
           <Route path="users/requests"        element={<UserRequest />} />
           <Route path="users/requests/:id"    element={<UserProfile />} />
           <Route path="users/list"            element={<UserListReport />} />
+          <Route path="users/list/functionalities" element={<Functionalities />} />
           <Route path="audit"                 element={<AuditTrail />} />
+
           <Route path="reports"               element={<Reports />} />
         </Route>
 

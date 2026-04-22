@@ -11,15 +11,17 @@ const Dashboard = () => {
         flexDirection: 'column', 
         alignItems: 'center', 
         justifyContent: 'center',
-        marginTop: '-40px' 
+        marginTop: '-40px',
+        textAlign: 'center'
       }}>
-        <h2 style={{ fontSize: '24px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>
+        <h2 style={{ fontSize: '28px', fontWeight: '600', color: '#333', marginBottom: '12px' }}>
           Welcome to NSDL
         </h2>
-        <p style={{ fontSize: '14px', color: '#6B7280', letterSpacing: '0.5px' }}>
-          Banking made easy &bull; JUST IN A JIFFY &bull;
+        <p style={{ fontSize: '15px', color: '#666', letterSpacing: '0.2px' }}>
+          Banking made easy - JUST IN A JIFFY
         </p>
       </div>
+
     </div>
   );
 };
