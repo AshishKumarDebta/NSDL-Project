@@ -49,9 +49,10 @@ export const loginApi = async (username, password) => {
 /**
  * Fetch all users.
  */
-export const fetchUsers = async (role) => {
+export const fetchUsers = async (role, userType = 'Checker') => {
   try {
-    const result = await realApi.fetchUserList({ 
+    const apiFunc = userType === 'Maker' ? realApi.fetchUserListMaker : realApi.fetchUserListChecker;
+    const result = await apiFunc({ 
       status: 'ALL', 
       role: role || 'ALL',
       startDate: '2024-01-01',
@@ -67,10 +68,10 @@ export const fetchUsers = async (role) => {
 /**
  * Fetch a single user by ID.
  */
-export const fetchUserById = async (id) => {
-  // Using username as ID for real API if needed, or fallback
+export const fetchUserById = async (id, userType = 'Checker') => {
   try {
-    const result = await realApi.fetchUserDetails(id, 'ALL');
+    const apiFunc = userType === 'Maker' ? realApi.fetchUserDetailsMaker : realApi.fetchUserDetailsChecker;
+    const result = await apiFunc(id, 'ALL');
     return result;
   } catch (error) {
     const user = MOCK_USERS.find(u => u.id === Number(id) || u.userName === id);
@@ -99,9 +100,13 @@ export const fetchDashboardData = async () => {
 /**
  * Approve/Reject user.
  */
-export const approveUser = async (userId, username) => {
+export const approveUser = async (userId, username, role = 'CBC') => {
   try {
-    return await realApi.updateStatus({
+    let apiFunc = realApi.updateStatusCBC;
+    if (role === 'CBC Maker') apiFunc = realApi.updateStatusCBCMaker;
+    if (role === 'Agent') apiFunc = realApi.updateStatusAgent;
+
+    return await apiFunc({
       status: 'APPROVED',
       username: username || userId,
       remarks: { comments: 'Approved via Admin Panel', description: 'Approved' }
@@ -111,9 +116,13 @@ export const approveUser = async (userId, username) => {
   }
 };
 
-export const rejectUser = async (userId, username) => {
+export const rejectUser = async (userId, username, role = 'CBC') => {
   try {
-    return await realApi.updateStatus({
+    let apiFunc = realApi.updateStatusCBC;
+    if (role === 'CBC Maker') apiFunc = realApi.updateStatusCBCMaker;
+    if (role === 'Agent') apiFunc = realApi.updateStatusAgent;
+
+    return await apiFunc({
       status: 'REJECTED',
       username: username || userId,
       remarks: { comments: 'Rejected via Admin Panel', description: 'Rejected' }
@@ -122,4 +131,5 @@ export const rejectUser = async (userId, username) => {
     return { success: true, message: `User ${userId} rejected (mock).` };
   }
 };
+
 
